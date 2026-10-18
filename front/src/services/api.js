@@ -122,5 +122,40 @@ export const avaliacaoService = {
   }
 };
 
+export const radarFeedbackService = {
+  obterConfiguracao: async () => {
+    const response = await api.get("/radar-feedbacks/configuracao");
+    return response.data;
+  },
+  obterDemo: async () => {
+    const response = await api.get("/radar-feedbacks/demo");
+    return response.data;
+  },
+  listarExecucoes: async () => {
+    const response = await api.get("/radar-feedbacks/execucoes");
+    return response.data;
+  },
+  criarExecucao: async (dados) => {
+    const response = await api.post("/radar-feedbacks/execucoes", dados);
+    return response.data;
+  },
+  obterExecucao: async (id, params = {}) => {
+    const response = await api.get(`/radar-feedbacks/execucoes/${id}`, { params });
+    return response.data;
+  },
+  revisarAnalise: async (id, dados) => {
+    const response = await api.patch(`/radar-feedbacks/analises/${id}/revisao`, dados);
+    return response.data;
+  },
+  listarSessoesManuais: async () => {
+    const response = await api.get("/radar-feedbacks/sessoes-manuais");
+    return response.data;
+  },
+  registrarSessaoManual: async (dados) => {
+    const response = await api.post("/radar-feedbacks/sessoes-manuais", dados);
+    return response.data;
+  }
+};
+
 export default api;
 

@@ -142,6 +142,9 @@ SERVER_PASSWORD=sua_senha_mysql
 SERVER_HOST=127.0.0.1
 SERVER_DB_PORT=3306
 SERVER_DATABASE=sabor_brasileiro
+# Opcional — apenas no servidor (nunca no front-end). Se ausente, o Radar opera em modo simulado explicitamente rotulado.
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
 ```
 
 ### 3. Instale as dependências
@@ -230,6 +233,47 @@ npm run dev
 | `POST` | `/avaliacoes` | Criar avaliação | ✅ |
 | `PUT` | `/avaliacoes/:id` | Editar avaliação | ✅ |
 | `DELETE` | `/avaliacoes/:id` | Remover avaliação | ✅ |
+
+### Radar de Feedbacks com IA (`/radar-feedbacks` — restrito a `dono` e `admin`)
+| Método | Rota | Descrição | Autenticação |
+|--------|------|-----------|:------------:|
+| `GET` | `/radar-feedbacks/configuracao` | Taxonomia, critérios, limites e disponibilidade do modelo | ✅ (`dono`/`admin`) |
+| `GET` | `/radar-feedbacks/demo` | Carrega as 54 avaliações fictícias de demonstração (sem rótulos) | ✅ (`dono`/`admin`) |
+| `GET` | `/radar-feedbacks/execucoes` | Lista execuções de análise (filtradas por dono) | ✅ (`dono`/`admin`) |
+| `POST` | `/radar-feedbacks/execucoes` | Executa análise em lote (`demo`, `avaliacoes` ou `manual`) | ✅ (`dono`/`admin`) |
+| `GET` | `/radar-feedbacks/execucoes/:id` | Detalhes da execução, análises, indicadores e métricas | ✅ (`dono`/`admin`) |
+| `PATCH` | `/radar-feedbacks/analises/:id/revisao` | Registra revisão humana sem sobrescrever a previsão original da IA | ✅ (`dono`/`admin`) |
+| `GET` | `/radar-feedbacks/sessoes-manuais` | Lista sessões de classificação manual cronometrada | ✅ (`dono`/`admin`) |
+| `POST` | `/radar-feedbacks/sessoes-manuais` | Registra sessão manual cronometrada para comparação na mesma amostra | ✅ (`dono`/`admin`) |
+
+---
+
+## 🧠 Radar de Feedbacks — Testes, Avaliação Reproduzível e Limitações
+
+### Executando os testes automatizados
+```bash
+cd backend
+npm test
+```
+A suíte utiliza `node:test` nativo e faz mock de todas as chamadas externas à API (testando schema, evidência literal, avaliações ambíguas, falhas 429/500/timeout/JSON malformado, sanitização de chave, fórmulas de métricas com denominadores zero e persistência de revisão humana no banco).
+
+### Executando a avaliação reproduzível (54 avaliações fictícias)
+```bash
+cd backend
+# Modo simulado (determinístico, sem credenciais):
+npm run avaliar:radar
+
+# Modo OpenAI real (requer OPENAI_API_KEY no backend/.env):
+node src/scripts/avaliarRadarFeedbacks.js --modo=openai
+```
+- **Entradas** (`backend/src/data/radarFeedbacks/avaliacoes_ficticias.json`) e **rótulos de referência** (`backend/src/data/radarFeedbacks/rotulos_referencia.json`) ficam em arquivos separados; os rótulos jamais são enviados ao classificador.
+- O relatório completo da execução é salvo em `backend/src/data/radarFeedbacks/ultima_avaliacao.json`.
+
+### Limitações conhecidas e uso responsável de IA
+1. **Dados sintéticos**: As 54 avaliações do modo demonstração são inteiramente fictícias e foram rotuladas por um único anotador (sem cálculo de concordância inter-anotador / Cohen's $\kappa$). Não representam dados reais de produção nem comprovam ganhos em restaurantes reais.
+2. **Suspeitas de segurança alimentar**: Relatos de mal-estar, corpo estranho ou alimento cru/estragado são sempre sinalizados como **suspeita para verificação humana imediata**, nunca como fato comprovado pela IA.
+3. **Sentimento negativo $\neq$ Prioridade alta**: Comentários vagos como *"Péssimo!!!"* (FB-052) recebem prioridade baixa e flag de ambiguidade para revisão, evitando alarmes falsos.
+4. **Modo simulado vs. modelo real**: Na ausência de `OPENAI_API_KEY`, o sistema opera com um classificador determinístico por palavras-chave, claramente identificado como **SIMULADO** na API e na interface. Ele falha em ironias (ex.: FB-019 *"Nossa, que rapidez... só 50 minutos"*) e em sinônimos fora do vocabulário fixo — limitações que justificam o uso de LLM e a revisão humana.
 
 ---
 
