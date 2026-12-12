@@ -8,8 +8,8 @@ const router = express.Router();
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 100, // limite de 100 requisições por IP
-  message: { erro: 'Muitas tentativas de autenticação originadas deste IP, por favor tente novamente após 15 minutos.' },
+  max: 20, // limite de 20 tentativas de autenticação por IP a cada 15 min
+  message: { error: 'Muitas tentativas de autenticação originadas deste IP, por favor tente novamente após 15 minutos.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
