@@ -15,6 +15,8 @@
     "node": "^22.22.3"
   },
   "scripts": {
-    "dev": "node src/server.js"
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js",
+    "avaliar:radar": "node src/scripts/avaliarRadarFeedbacks.js"
   }
 }

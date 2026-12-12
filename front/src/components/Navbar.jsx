@@ -78,6 +78,7 @@ const Navbar = ({ searchQuery, setSearchQuery, onFilterClick, onMenuClick, userP
   };
   const isHome = location.pathname === "/" || location.pathname === "/home";
   const isSobreNos = location.pathname === "/sobre-nos";
+  const isRadar = location.pathname === "/radar-feedbacks";
   const defaultPhoto = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
   const [photo, setPhoto] = useState(userPhoto || localStorage.getItem("foto_perfil") || defaultPhoto);
   const [tipoUsuario, setTipoUsuario] = useState("cliente");
@@ -96,6 +97,8 @@ const Navbar = ({ searchQuery, setSearchQuery, onFilterClick, onMenuClick, userP
     };
     fetchUserType();
   }, []);
+
+  const podeVerRadar = ["dono", "admin"].includes((tipoUsuario || "").toLowerCase());
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDesktopMenuOpen, setIsDesktopMenuOpen] = useState(false);
@@ -158,6 +161,12 @@ const Navbar = ({ searchQuery, setSearchQuery, onFilterClick, onMenuClick, userP
               Sobre nós
               {isSobreNos && <span className="absolute bottom-0 left-0 w-full h-[2px] bg-[#C13D33] rounded-full"></span>}
             </Link>
+            {podeVerRadar && (
+              <Link to="/radar-feedbacks" className={`py-1 no-underline transition-colors ${isRadar ? "text-black font-semibold relative" : "text-black/60 hover:text-black"}`}>
+                Radar de Feedbacks
+                {isRadar && <span className="absolute bottom-0 left-0 w-full h-[2px] bg-[#C13D33] rounded-full"></span>}
+              </Link>
+            )}
           </div>
         </div>
 
@@ -181,6 +190,11 @@ const Navbar = ({ searchQuery, setSearchQuery, onFilterClick, onMenuClick, userP
                 <Link to="/perfil" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2 text-sm text-black/70 hover:bg-black/5 no-underline hover:text-black">
                   Meu Perfil
                 </Link>
+                {podeVerRadar && (
+                  <Link to="/radar-feedbacks" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2 text-sm text-black/70 hover:bg-black/5 no-underline hover:text-black">
+                    Radar de Feedbacks
+                  </Link>
+                )}
                 <Link to="/login" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2 text-sm text-black/70 hover:bg-black/5 no-underline hover:text-black border-t border-black/5">
                   Sair
                 </Link>
@@ -312,6 +326,11 @@ const Navbar = ({ searchQuery, setSearchQuery, onFilterClick, onMenuClick, userP
               <Link to="/perfil" onClick={() => setIsDesktopMenuOpen(false)} className="block px-4 py-2 text-sm text-black/70 hover:bg-black/5 no-underline hover:text-black">
                 Meu Perfil
               </Link>
+              {podeVerRadar && (
+                <Link to="/radar-feedbacks" onClick={() => setIsDesktopMenuOpen(false)} className="block px-4 py-2 text-sm text-black/70 hover:bg-black/5 no-underline hover:text-black">
+                  Radar de Feedbacks
+                </Link>
+              )}
               <Link to="/login" onClick={() => setIsDesktopMenuOpen(false)} className="block px-4 py-2 text-sm text-black/70 hover:bg-black/5 no-underline hover:text-black border-t border-black/5">
                 Sair
               </Link>
