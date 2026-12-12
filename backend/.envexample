@@ -7,4 +7,4 @@ SERVER_HOST = 127.0.0.1
 SERVER_DB_PORT = 3306
 SERVER_DATABASE = sabor_brasileiro
 GEMINI_API_KEY =
-GEMINI_MODEL = gemini-3.8-flash
+GEMINI_MODEL = gemini-3.5-flash-lite

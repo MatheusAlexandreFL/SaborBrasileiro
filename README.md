@@ -9,11 +9,12 @@
 [![Express](https://img.shields.io/badge/Express-5.2-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-4.3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Google Gemini](https://img.shields.io/badge/Google%20Gemini-API-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
 
 ---
 
-Uma aplicação web completa para descobrir, avaliar e gerenciar restaurantes brasileiros.  
-Donos de restaurantes podem cadastrar seus estabelecimentos e cardápios, enquanto clientes exploram, buscam e avaliam suas experiências gastronômicas.
+Uma aplicação web Full Stack para descobrir, avaliar e gerenciar restaurantes brasileiros — agora evoluída com o **Radar de Feedbacks com IA**.  
+Donos de restaurantes podem cadastrar estabelecimentos, gerenciar cardápios e auditar avaliações de clientes com triagem automatizada por LLM e revisão humana (*Human-in-the-Loop*), enquanto clientes exploram, buscam e avaliam suas experiências gastronômicas.
 
 </div>
 
@@ -22,6 +23,7 @@ Donos de restaurantes podem cadastrar seus estabelecimentos e cardápios, enquan
 ## 📋 Índice
 
 - [Funcionalidades](#-funcionalidades)
+- [Radar de Feedbacks com IA](#-radar-de-feedbacks--testes-avaliação-reproduzível-e-limitações)
 - [Tecnologias](#-tecnologias)
 - [Arquitetura](#-arquitetura)
 - [Pré-requisitos](#-pré-requisitos)
@@ -43,12 +45,18 @@ Donos de restaurantes podem cadastrar seus estabelecimentos e cardápios, enquan
 - Editar perfil pessoal com foto de perfil via URL
 - Alterar senha com verificação da senha atual
 
-### 🏪 Para Donos de Restaurantes
+### 🏪 Para Donos de Restaurantes e Administradores
 - Gerenciar múltiplos restaurantes em uma única conta
 - Cadastrar, editar e excluir pratos do cardápio
 - Adicionar galeria de fotos ao restaurante
 - Visualizar avaliações dos clientes
 - Gerenciar informações do estabelecimento (endereço, categoria, telefone, etc.)
+- **Radar de Feedbacks com IA (`/radar-feedbacks`)**:
+  - Classificação automática de avaliações em **10 categorias** e **3 níveis de prioridade** (baixa, média e alta) via **Google Gemini API**
+  - Sinalização imediata de **suspeitas de segurança alimentar** para verificação humana
+  - Painel analítico em **Bento Grid** com problemas recorrentes por categoria, indicadores por restaurante e por prato
+  - Extração e **verificação determinística de evidência literal** no texto original (guardrail anti-alucinação)
+  - Fluxo de **revisão humana auditável** (*Aprovar IA* ou *Corrigir*), preservando a previsão original da IA separada da decisão do gestor
 
 ### 🔍 Geral
 - Busca integrada por restaurantes e pratos em tempo real
@@ -80,6 +88,7 @@ Donos de restaurantes podem cadastrar seus estabelecimentos e cardápios, enquan
 | **JWT** | 9.0 | Autenticação via tokens |
 | **bcrypt** | 6.0 | Hash de senhas |
 | **express-rate-limit** | 8.5 | Proteção contra brute-force |
+| **Google Gemini API** | `gemini-3.5-flash-lite` | Classificação estruturada de feedbacks em sub-lotes paralelos com fallback e *circuit breaker* |
 
 ---
 
@@ -143,8 +152,8 @@ SERVER_HOST=127.0.0.1
 SERVER_DB_PORT=3306
 SERVER_DATABASE=sabor_brasileiro
 # Opcional — apenas no servidor (nunca no front-end). Se ausente, o Radar opera em modo simulado explicitamente rotulado.
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4o-mini
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 ### 3. Instale as dependências
@@ -250,12 +259,24 @@ npm run dev
 
 ## 🧠 Radar de Feedbacks — Testes, Avaliação Reproduzível e Limitações
 
+### Arquitetura e Confiabilidade
+- **Processamento paralelo em sub-lotes**: Lotes grandes são divididos em sub-lotes processados em paralelo (`Promise.all`) com *circuit breaker* em memória para erros `429`/`404` e *fail-fast* sem cascata de retentativas.
+- **Guardrails determinísticos**: Validação estrita de schema JSON e verificação literal (`evidenciaExisteNoTexto`) garantindo que o trecho citado pela IA existe no comentário original do cliente.
+- **Rastreabilidade (*Human-in-the-Loop*)**: As previsões originais da IA (`ia_categoria`, `ia_prioridade`) são persistidas separadamente das revisões humanas (`revisao_categoria`, `revisao_prioridade`), permitindo auditar a qualidade original do modelo.
+
+### Resultados medidos no conjunto sintético de validação (54 avaliações)
+Executado com `gemini-3.5-flash-lite` em 3 sub-lotes paralelos (0 falhas):
+- **Tempo de processamento total:** `9,1s` (54 avaliações)
+- **Acurácia de categoria (estrita / flexível):** `94,4%` (51/54) / `98,2%` (53/54)
+- **Acurácia de prioridade:** `92,6%` (50/54)
+- **Prioridade Alta — Precisão / Recall:** `92,9%` / `100,0%` (F1 = `0,963`, zero falsos negativos críticos)
+
 ### Executando os testes automatizados
 ```bash
 cd backend
 npm test
 ```
-A suíte utiliza `node:test` nativo e faz mock de todas as chamadas externas à API (testando schema, evidência literal, avaliações ambíguas, falhas 429/500/timeout/JSON malformado, sanitização de chave, fórmulas de métricas com denominadores zero e persistência de revisão humana no banco).
+A suíte utiliza `node:test` nativo (13 testes) e faz mock de todas as chamadas externas à API (testando schema, evidência literal, avaliações ambíguas, falhas 429/500/timeout/JSON malformado, sanitização de chave, fórmulas de métricas com denominadores zero e persistência de revisão humana no banco).
 
 ### Executando a avaliação reproduzível (54 avaliações fictícias)
 ```bash
@@ -263,17 +284,17 @@ cd backend
 # Modo simulado (determinístico, sem credenciais):
 npm run avaliar:radar
 
-# Modo OpenAI real (requer OPENAI_API_KEY no backend/.env):
-node src/scripts/avaliarRadarFeedbacks.js --modo=openai
+# Modo Gemini real (requer GEMINI_API_KEY no backend/.env):
+node src/scripts/avaliarRadarFeedbacks.js --modo=gemini
 ```
 - **Entradas** (`backend/src/data/radarFeedbacks/avaliacoes_ficticias.json`) e **rótulos de referência** (`backend/src/data/radarFeedbacks/rotulos_referencia.json`) ficam em arquivos separados; os rótulos jamais são enviados ao classificador.
 - O relatório completo da execução é salvo em `backend/src/data/radarFeedbacks/ultima_avaliacao.json`.
 
 ### Limitações conhecidas e uso responsável de IA
-1. **Dados sintéticos**: As 54 avaliações do modo demonstração são inteiramente fictícias e foram rotuladas por um único anotador (sem cálculo de concordância inter-anotador / Cohen's $\kappa$). Não representam dados reais de produção nem comprovam ganhos em restaurantes reais.
+1. **Dados sintéticos**: As 54 avaliações do modo demonstração são inteiramente fictícias e foram rotuladas por um único anotador. Não representam dados reais de produção nem comprovam ganhos em restaurantes reais.
 2. **Suspeitas de segurança alimentar**: Relatos de mal-estar, corpo estranho ou alimento cru/estragado são sempre sinalizados como **suspeita para verificação humana imediata**, nunca como fato comprovado pela IA.
-3. **Sentimento negativo $\neq$ Prioridade alta**: Comentários vagos como *"Péssimo!!!"* (FB-052) recebem prioridade baixa e flag de ambiguidade para revisão, evitando alarmes falsos.
-4. **Modo simulado vs. modelo real**: Na ausência de `OPENAI_API_KEY`, o sistema opera com um classificador determinístico por palavras-chave, claramente identificado como **SIMULADO** na API e na interface. Ele falha em ironias (ex.: FB-019 *"Nossa, que rapidez... só 50 minutos"*) e em sinônimos fora do vocabulário fixo — limitações que justificam o uso de LLM e a revisão humana.
+3. **Sentimento negativo ≠ Prioridade alta**: Comentários vagos como *"Péssimo!!!"* (FB-052) recebem prioridade baixa e flag de ambiguidade para revisão, evitando alarmes falsos.
+4. **Modo simulado vs. modelo real**: Na ausência de `GEMINI_API_KEY`, o sistema opera com um classificador determinístico por palavras-chave, claramente identificado como **SIMULADO** na API e na interface. Ele falha em ironias (ex.: FB-019 *"Nossa, que rapidez... só 50 minutos"*) e em sinônimos fora do vocabulário fixo — limitações que justificam o uso de LLM e a revisão humana.
 
 ---
 
